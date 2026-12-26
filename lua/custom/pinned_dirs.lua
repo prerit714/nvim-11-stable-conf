@@ -68,6 +68,13 @@ local function load()
   return pins
 end
 
+---Path as shown to the user: home-relative.
+---@param dir string
+---@return string
+local function display(dir)
+  return vim.fn.fnamemodify(dir, ":~")
+end
+
 ---@return nil
 local function save()
   vim.fn.mkdir(vim.fn.fnamemodify(store_path, ":h"), "p")
@@ -159,7 +166,7 @@ function M.toggle()
     if key(dir) == key(root) then
       table.remove(list, i)
       save()
-      vim.notify("[pinned_dirs] unpinned " .. root, vim.log.levels.INFO)
+      vim.notify("Unpinned " .. display(root), vim.log.levels.INFO)
       refresh_starter()
       return
     end
@@ -167,7 +174,7 @@ function M.toggle()
   table.insert(list, root)
   save()
   M.cd(root)
-  vim.notify("[pinned_dirs] pinned " .. root, vim.log.levels.INFO)
+  vim.notify("Pinned " .. display(root), vim.log.levels.INFO)
   refresh_starter()
 end
 
@@ -176,14 +183,15 @@ end
 function M.pick()
   local dirs = M.list()
   if #dirs == 0 then
-    vim.notify("[pinned_dirs] nothing pinned yet", vim.log.levels.WARN)
+    vim.notify(
+      "No pinned directories. Press <leader>pp in a project to pin it.",
+      vim.log.levels.WARN
+    )
     return
   end
   vim.ui.select(dirs, {
-    prompt = "Pinned dirs:",
-    format_item = function(dir)
-      return vim.fn.fnamemodify(dir, ":~")
-    end,
+    prompt = "Pinned directories:",
+    format_item = display,
   }, function(choice)
     if choice then
       M.open(choice)
@@ -191,15 +199,24 @@ function M.pick()
   end)
 end
 
----mini.starter items source; evaluated on every open/refresh.
+---mini.starter items source; evaluated on every open/refresh. Each item reads
+---"<folder name>  <path>": the folder name comes first so that typing its
+---first letters selects it (mini.starter filters items by prefix).
 ---@return fun(): table[]
 function M.starter_items()
   return function()
+    local dirs = M.list()
+    local width = 0
+    for _, dir in ipairs(dirs) do
+      width = math.max(width, vim.fn.strdisplaywidth(vim.fs.basename(dir)))
+    end
     local items = {}
-    for _, dir in ipairs(M.list()) do
+    for _, dir in ipairs(dirs) do
+      local base = vim.fs.basename(dir)
+      local pad = string.rep(" ", width - vim.fn.strdisplaywidth(base) + 2)
       table.insert(items, {
-        section = "Pinned",
-        name = vim.fn.fnamemodify(dir, ":~"),
+        section = "Pinned directories",
+        name = base .. pad .. display(dir),
         action = function()
           M.open(dir)
         end,
@@ -207,8 +224,8 @@ function M.starter_items()
     end
     if #items == 0 then
       items[1] = {
-        section = "Pinned",
-        name = "Nothing pinned: <leader>pp pins the current project",
+        section = "Pinned directories",
+        name = "None yet. Press <leader>pp in a project to pin it.",
         action = "",
       }
     end

@@ -36,6 +36,8 @@ vim.o.inccommand = "split"
 vim.o.cursorline = true
 
 vim.o.scrolloff = 10
+-- 'wrap' is off, so keep some context left/right of the cursor too.
+vim.o.sidescrolloff = 8
 
 vim.o.confirm = true
 

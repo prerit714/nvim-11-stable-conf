@@ -88,7 +88,7 @@ Nothing blocks the UI: all git work is async.
 
 ### Pinned dirs / start screen
 
-The start screen is `mini.starter`, set up in `mini.lua`. It auto-opens only when there are no file args, so `nvim .` still opens Oil. Its first section comes from `lua/custom/pinned_dirs.lua`. `lua/custom/plugins/pinned-dirs.lua` is a local lazy spec (dir `pinned-dirs-lazy/`): its `init` calls `pinned_dirs.setup()`, and it binds `<leader>pp` (toggle pin of the current project root), `<leader>pl` (pick a pinned dir) and `<leader>ps` (open the start screen).
+The start screen is `mini.starter`, set up in `mini.lua`. It auto-opens only when there are no file args, so `nvim .` still opens Oil. It is deliberately minimal: no header or footer, and its only section is the pinned dirs from `lua/custom/pinned_dirs.lua`, shown as `<folder name>  <path>` so typing a folder's first letters selects it. `lua/custom/plugins/pinned-dirs.lua` is a local lazy spec (dir `pinned-dirs-lazy/`): its `init` calls `pinned_dirs.setup()`, and it binds `<leader>pp` (toggle pin of the current project root), `<leader>pl` (pick a pinned dir) and `<leader>ps` (open the start screen).
 - Pins are stored in `stdpath("data")/pinned_dirs.json`. The file is read lazily, because the module is required at startup. Paths are normalized and compared case-insensitively on Windows.
 - A `BufEnter` autocmd (augroup `PinnedDirs`) global-`:cd`s into the longest pinned dir that contains the file. It applies only to `buftype == ""` buffers without a URI scheme, and it skips windows that have a local dir. fff.nvim re-indexes on its own via its global `DirChanged` autocmd, so there is no need to call it.
 
