@@ -56,7 +56,7 @@ vim.o.colorcolumn = "80"
 -- every cell the same width. The config itself stays glyph-free
 -- (have_nerd_font = false).
 if vim.g.neovide then
-  vim.o.guifont = "SauceCodePro NFM:h12"
+  vim.o.guifont = "FiraCode Nerd Font Mono:h12"
 end
 
 ---@diagnostic disable-next-line: param-type-mismatch
