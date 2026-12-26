@@ -4,6 +4,9 @@ vim.o.mouse = "a"
 
 vim.o.showmode = false
 
+-- No dedicated command line row: `:` and `/` are typed over the statusline.
+vim.o.cmdheight = 0
+
 vim.schedule(function()
   vim.o.clipboard = "unnamedplus"
 end)
