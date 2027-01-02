@@ -1,6 +1,8 @@
 ---@type LazySpec
 return {
   "stevearc/oil.nvim",
+  -- Must be loaded up front to take over directory buffers (`nvim .`).
+  lazy = false,
   opts = {
     default_file_explorer = true,
     view_options = {

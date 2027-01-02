@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A personal Neovim config (Lua) derived from kickstart.nvim, targeting the latest stable Neovim (>= 0.12 — the unpinned `nvim-treesitter` `main` branch depends on 0.12 APIs). There is no build and no test suite; "verifying" a change means loading it in Neovim.
+A personal Neovim config (Lua) derived from kickstart.nvim, targeting the latest stable Neovim (>= 0.13 — the config uses `vim.async`, `vim.hl.hl_op` and the built-in multicursors and file watchers). There is no build and no test suite; "verifying" a change means loading it in Neovim.
 
 ## Commands
 
@@ -31,6 +31,8 @@ Load order from `init.lua`: sets leader to space and transparent highlights, the
 
 - `lua/lazy-plugins.lua` explicitly `require`s each `kickstart.plugins.*` spec, then `{ import = "custom.plugins" }` auto-imports **every** file in `lua/custom/plugins/`. New kickstart-style plugins must be added to the list by hand; new custom plugins just need a file in `lua/custom/plugins/` returning a `LazySpec`.
 - The config is deliberately text-only (`vim.g.have_nerd_font = false`, ASCII lazy.nvim UI icons in `lazy-plugins.lua`). Don't introduce Nerd Font glyphs or icon dependencies.
+- Multicursors are Neovim's built-in ones with default keys, except that `<Esc>` clears them, because `<C-l>` (the default) is mapped to window focus in `lua/keymaps.lua`.
+- Oil is the directory browser. It is loaded at startup (`lazy = false`) so that `nvim .` works, and Neovim's own one is turned off through `dir` in lazy.nvim's `disabled_plugins`.
 - Filetype indentation is enforced by a `FileType` autocmd table in `lua/options.lua`, not by per-ftplugin files.
 - Formatting (`conform.lua`) has format-on-save disabled via a local `autoformat = false`; formatting is manual on `<leader>bf`. Formatter/linter binaries are installed through Mason's `ensure_installed` list in `lspconfig.lua`.
 - `lazy-lock.json` is gitignored, so plugin versions are not pinned in the repo.
@@ -58,7 +60,7 @@ Four CLIs (`cursor-agent`, `opencode`, `claude`, `codex`) open in lazygit-style 
 
 Nothing blocks the UI: all git work is async.
 
-- `lua/custom/git_changes/git.lua` — coroutine-based helpers. `git.run`/`git.run_all` only work inside `git.async(fn)`: they yield until the `vim.system` process(es) exit and resume via `vim.schedule`, so code after them is on the main loop. Commands run with `cwd` = repo root (paths are root-relative). `git.root()` uses `vim.fs.root` and spawns no process.
+- `lua/custom/git_changes/git.lua` — helpers built on `vim.async`. `git.run`/`git.run_all` only work inside `git.async(fn)`, which starts a task and reports its errors: they suspend until the `vim.system` process(es) exit and resume via `vim.schedule`, so code after them is on the main loop. Commands run with `cwd` = repo root (paths are root-relative). `git.root()` uses `vim.fs.root` and spawns no process.
 - `lua/custom/git_changes/picker.lua` — `open` must run inside `git.async`. It fetches changes, then builds the Telescope picker in a fresh `vim.schedule` tick, because Telescope runs its own plenary.async coroutines. Previews are async and cached per path. Keys: `<CR>` side-by-side diff, `<C-e>` edit file, `<C-s>` stage/unstage toggle.
 - `lua/custom/git_changes/view.lua` — a single reused diff tabpage with two layouts, toggled by buffer-local `<leader>gv` (the choice persists):
   - **inline** (default): the real file in one window. Hunks come from `vim.text.diff(..., { result_type = "indices" })`; added/changed lines get `DiffAdd` line highlights and removed lines are `DiffDelete` `virt_lines`. They are redrawn (debounced) on `TextChanged`/`WinResized`, and `]c`/`[c` jump between these hunks.

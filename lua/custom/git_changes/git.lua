@@ -1,9 +1,9 @@
 -- Async wrappers over the git CLI used by the changes picker.
 --
--- Nothing here blocks the UI: `run` must be called inside a coroutine started
--- by `async`, and it yields until the git process exits. Results are resumed
--- through `vim.schedule`, so code after a `run` always executes on the main
--- loop and may call any API. Every command runs with `cwd` set to the
+-- Nothing here blocks the UI: `run` must be called inside a `vim.async` task
+-- started by `async`, and it suspends until the git process exits. Results are
+-- resumed through `vim.schedule`, so code after a `run` always executes on the
+-- main loop and may call any API. Every command runs with `cwd` set to the
 -- repository root so root-relative paths from git can be passed straight back.
 
 local M = {}
@@ -23,18 +23,24 @@ function M.notify(msg, level)
   vim.notify("[git-changes] " .. msg, level or vim.log.levels.ERROR)
 end
 
----Run `fn` in a new coroutine, reporting any error it raises.
----@param fn fun()
+---`vim.system` as an async function that resumes on the main loop. Returning
+---the process handle lets a closed task kill its process.
+local system = vim.async.wrap(3, function(cmd, opts, on_exit)
+  return vim.system(cmd, opts, vim.schedule_wrap(on_exit))
+end)
+
+---Run `fn` in a new task, reporting any error it raises.
+---@param fn async fun()
 function M.async(fn)
-  local co = coroutine.create(function()
-    xpcall(fn, function(err)
-      M.notify(debug.traceback(tostring(err), 2))
-    end)
+  local task = vim.async.run(fn)
+  task:on_complete(function(err)
+    if err ~= nil then
+      local msg = task:traceback(tostring(err))
+      vim.schedule(function()
+        M.notify(msg)
+      end)
+    end
   end)
-  local ok, err = coroutine.resume(co)
-  if not ok then
-    M.notify(tostring(err))
-  end
 end
 
 ---argv for a git invocation.
@@ -44,39 +50,34 @@ function M.cmd(args)
   return vim.list_extend({ "git", "--no-pager" }, args)
 end
 
----Start several git commands concurrently and yield until all finish.
----Must be called from a coroutine started by `async`.
+---Start several git commands concurrently and suspend until all finish.
+---Must be called from a task started by `async`.
+---@async
 ---@param root string Working directory.
 ---@param list string[][] One argument list per command.
 ---@return { ok: boolean, out: string }[] results In the order of `list`.
 function M.run_all(root, list)
-  local co = assert(coroutine.running(), "git.run_all outside M.async")
-  local results, pending = {}, #list
+  local tasks = {}
   for i, args in ipairs(list) do
-    local ok, err = pcall(
-      vim.system,
-      M.cmd(args),
-      { cwd = root, text = true },
-      function(res)
-        results[i] = { ok = res.code == 0, out = res.stdout or "" }
-        pending = pending - 1
-        if pending == 0 then
-          vim.schedule(function()
-            coroutine.resume(co)
-          end)
-        end
-      end
-    )
-    -- vim.system throws synchronously when git is missing.
-    if not ok then
-      error("failed to run git: " .. tostring(err), 0)
-    end
+    tasks[i] = vim.async.run(function()
+      return system(M.cmd(args), { cwd = root, text = true })
+    end)
   end
-  coroutine.yield()
+
+  local results = {}
+  for i, task in ipairs(tasks) do
+    -- vim.system throws when git is missing.
+    local ok, res = vim.async.pawait(task)
+    if not ok then
+      error("failed to run git: " .. tostring(res), 0)
+    end
+    results[i] = { ok = res.code == 0, out = res.stdout or "" }
+  end
   return results
 end
 
----Run one git command and yield until it exits.
+---Run one git command and suspend until it exits.
+---@async
 ---@param root string
 ---@param args string[]
 ---@return boolean ok, string stdout

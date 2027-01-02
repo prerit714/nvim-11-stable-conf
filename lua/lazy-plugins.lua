@@ -33,14 +33,16 @@ require("lazy").setup({
 }, {
   performance = {
     rtp = {
-      -- Unused runtime plugins; oil.nvim replaces netrw as the file explorer.
+      -- Unused runtime plugins; oil.nvim replaces netrw and the built-in
+      -- directory browser ("dir") as the file explorer.
       disabled_plugins = {
+        "dir",
         "gzip",
         "netrwPlugin",
         "tarPlugin",
         "tohtml",
         "tutor",
-        "zipPlugin",
+        "zip",
       },
     },
   },

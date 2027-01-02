@@ -203,7 +203,7 @@ local function show(root, base, label, files)
 end
 
 ---Open the picker for changes in `root` relative to `base`.
----Must be called from a coroutine started by `git.async`.
+---Must be called from a task started by `git.async`.
 ---@param root string Repository root.
 ---@param base string Ref to diff against.
 ---@param label string Human-readable name of `base`.

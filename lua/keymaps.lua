@@ -1,9 +1,11 @@
-vim.keymap.set(
-  "n",
-  "<Esc>",
-  "<cmd>nohlsearch<CR>",
-  { desc = "Clear search highlight" }
-)
+-- <C-l>, the built-in key for clearing multicursors, is a window-focus map
+-- below, so <Esc> clears them instead. Cursors are extmarks in this namespace.
+local multicursor_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+
+vim.keymap.set("n", "<Esc>", function()
+  vim.cmd.nohlsearch()
+  vim.api.nvim_buf_clear_namespace(0, multicursor_ns, 0, -1)
+end, { desc = "Clear search highlight and multicursors" })
 
 vim.keymap.set(
   "n",
@@ -44,14 +46,14 @@ vim.keymap.set(
   { desc = "Move focus to the upper window" }
 )
 
-vim.api.nvim_create_autocmd("TextYankPost", {
-  desc = "Highlight when yanking (copying) text",
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
+  desc = "Highlight yanked and pasted text",
   group = vim.api.nvim_create_augroup(
     "kickstart-highlight-yank",
     { clear = true }
   ),
   callback = function()
-    vim.hl.on_yank()
+    vim.hl.hl_op()
   end,
 })
 

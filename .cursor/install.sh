@@ -3,9 +3,9 @@
 # Installs the editor + toolchain, links the config, and bootstraps plugins.
 set -euo pipefail
 
-# Neovim tracks the latest stable release. It must stay recent enough for the
-# unpinned nvim-treesitter `main` branch (it relies on the 0.12 `vim.list` API),
-# so the `stable` channel is used rather than a pinned 0.11.x build.
+# Neovim tracks the latest stable release. It must be at least 0.13 (the
+# config uses `vim.async` and `vim.hl.hl_op`) and recent enough for the unpinned
+# nvim-treesitter `main` branch, so the `stable` channel is used, not a pin.
 NVIM_CHANNEL="stable"
 STYLUA_VERSION="v2.5.2"
 TREE_SITTER_VERSION="v0.27.0"

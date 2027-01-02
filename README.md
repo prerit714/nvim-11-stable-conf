@@ -2,7 +2,7 @@
 
 A personal, **text-only** Neovim config built on
 [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim) for the latest
-stable Neovim (**>= 0.12**). It is built around one workflow: let AI agents
+stable Neovim (**>= 0.13**). It is built around one workflow: let AI agents
 edit code in floating terminals, then **review, fix and merge** their changes
 without leaving the editor.
 
@@ -39,7 +39,7 @@ without leaving the editor.
 ## Install
 
 **Requirements:**
-- [Neovim](https://neovim.io/) >= 0.12
+- [Neovim](https://neovim.io/) >= 0.13
 - git
 - a C compiler and the
   [`tree-sitter` CLI](https://github.com/tree-sitter/tree-sitter) (for parsers)
@@ -138,6 +138,18 @@ Inside an fff picker:
 | `<leader>m` | Harpoon: quick menu |
 | `H` / `L` | Harpoon: previous / next tagged file |
 | `<leader>M` | loki.nvim: rendered read-only view of the markdown buffer (`:Loki [file]` from anywhere; `q` quits) |
+
+### Multicursors (built in)
+
+| Key | Action |
+|---|---|
+| `Q` | Toggle a cursor here; in visual mode, one on each selected line |
+| `<C-LeftMouse>` | Toggle a cursor at the click |
+| `zq{motion}` | Cursor at every target, e.g. `zq*` for each match of the word |
+| `q=` | Toggle follow mode (motions move every cursor) |
+| `]C` / `[C` | Next / previous cursor |
+| `gQ` | Restore the last set of cursors |
+| `<Esc>` | Clear all cursors (and the search highlight) |
 
 ### AI agents (floating terminals)
 
@@ -311,7 +323,7 @@ the left, read-only; your file on the right). `do` / `dp` and `]c` / `[c` work
 there as in normal diff mode. The layout you pick is remembered.
 
 > Buffers reload by themselves when an agent changes files on disk:
-> `:checktime` runs on focus, buffer enter, cursor idle and terminal close.
+> Neovim watches every loaded file, so no keypress or focus change is needed.
 
 ### 2. Resolve merge conflicts
 
